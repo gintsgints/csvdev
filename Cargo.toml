@@ -7,3 +7,16 @@ edition = "2024"
 anyhow = "1"
 csv = "1"
 gpui-kit = "0.10"
+
+[dev-dependencies]
+gpui-kit = { version = "0.10", features = ["test-support"] }
+# Screenshots from the visual tour.
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# The visual tour opens a real window on screen, so it runs on the main thread
+# (no libtest harness) and only when asked for: `cargo test --test visual`.
+[[test]]
+name = "visual"
+path = "tests/visual.rs"
+harness = false
+test = false

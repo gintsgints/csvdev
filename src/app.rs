@@ -140,6 +140,7 @@ impl CsvEditor {
         if let Some(path) = path {
             this.load(path, window, cx);
         }
+        this.focus_table(window, cx);
         this
     }
 
@@ -237,11 +238,23 @@ impl CsvEditor {
 
     // MARK: Document access
 
-    fn doc<'a>(&self, cx: &'a App) -> &'a CsvDoc {
+    pub fn doc<'a>(&self, cx: &'a App) -> &'a CsvDoc {
         &self.table.read(cx).delegate().doc
     }
 
-    fn editing(&self, cx: &App) -> Option<EditTarget> {
+    pub fn format(&self) -> CsvFormat {
+        self.format
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
+    pub fn table(&self) -> &Entity<TableState<CsvTableDelegate>> {
+        &self.table
+    }
+
+    pub fn editing(&self, cx: &App) -> Option<EditTarget> {
         self.table.read(cx).delegate().editing
     }
 
@@ -827,12 +840,20 @@ impl CsvEditor {
     // MARK: Render
 
     fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        // Actions are handled on the editor and act on the table's selection,
+        // so the table takes focus first; with nothing focused the action
+        // would not reach the editor at all.
+        let table_focus = self.table.focus_handle(cx);
         let button = |id: &'static str, label: &'static str, action: Box<dyn Action>| {
+            let table_focus = table_focus.clone();
             Button::new(id)
                 .small()
                 .label(label)
                 .tooltip(label)
-                .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
+                .on_click(move |_, window, cx| {
+                    window.focus(&table_focus, cx);
+                    window.dispatch_action(action.boxed_clone(), cx)
+                })
         };
         let separator = || div().w_px().h_5().bg(cx.theme().border);
 
@@ -852,7 +873,7 @@ impl CsvEditor {
                 h_flex().gap_1().text_sm().child("Delimiter").child(
                     div()
                         .w_40()
-                        .child(Select::new(&self.delimiter_select).small()),
+                        .child(Select::new(&self.delimiter_select).id("delimiter").small()),
                 ),
             )
             .child(

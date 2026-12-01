@@ -1,12 +1,7 @@
-mod app;
-mod csv_doc;
-mod table;
-
 use std::path::PathBuf;
 
+use csvdev::app::{self, CsvEditor};
 use gpui_kit::*;
-
-use crate::app::CsvEditor;
 
 fn main() {
     let path = std::env::args_os().nth(1).map(PathBuf::from);
