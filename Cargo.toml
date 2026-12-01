@@ -1,0 +1,9 @@
+[package]
+name = "csvdev"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+csv = "1"
+gpui-kit = "0.10"
