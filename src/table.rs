@@ -8,7 +8,10 @@ use gpui_kit::component::{
     menu::PopupMenu,
     table::{Column, TableDelegate, TableState},
 };
-use gpui_kit::{prelude::FluentBuilder as _, *};
+use gpui_kit::{
+    AnyElement, App, Div, Entity, Modifiers, Pixels, SharedString, Stateful, WeakEntity, Window,
+    div, prelude::*, px,
+};
 
 use crate::{
     app::{
@@ -41,6 +44,7 @@ pub struct CsvTableDelegate {
 }
 
 impl CsvTableDelegate {
+    #[must_use]
     pub fn new(
         doc: CsvDoc,
         cell_input: Entity<TextareaState>,
@@ -134,8 +138,8 @@ impl TableDelegate for CsvTableDelegate {
                 editor
                     .update(cx, |_, cx| {
                         cx.defer_in(window, move |editor, window, cx| {
-                            editor.start_edit(EditTarget::Header(col_ix), window, cx)
-                        })
+                            editor.start_edit(EditTarget::Header(col_ix), window, cx);
+                        });
                     })
                     .ok();
             })

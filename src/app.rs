@@ -12,7 +12,10 @@ use gpui_kit::component::{
     table::{DataTable, TableEvent, TableSelection, TableState},
     v_flex,
 };
-use gpui_kit::*;
+use gpui_kit::{
+    Action, App, ClipboardItem, Entity, Focusable as _, KeyBinding, PathPromptOptions, PromptLevel,
+    SharedString, Subscription, Window, actions, div, prelude::*, px,
+};
 
 use crate::{
     csv_doc::{CsvDoc, CsvFormat, DELIMITERS, parse_records, sniff_delimiter, write_records},
@@ -173,7 +176,7 @@ impl CsvEditor {
             TableEvent::ColumnWidthsChanged(widths) => {
                 // Kept so a column rebuild after an edit does not undo resizing.
                 self.table.update(cx, |table, _| {
-                    table.delegate_mut().widths = widths.clone();
+                    table.delegate_mut().widths.clone_from(widths);
                 });
             }
             TableEvent::DoubleClickedCell(row_ix, col_ix) => {
@@ -212,7 +215,7 @@ impl CsvEditor {
                     let rows = self.doc(cx).rows.len();
                     if row_ix + 1 < rows {
                         self.table.update(cx, |table, cx| {
-                            table.set_selected_cell(row_ix + 1, col_ix, cx)
+                            table.set_selected_cell(row_ix + 1, col_ix, cx);
                         });
                     }
                 }
@@ -243,14 +246,17 @@ impl CsvEditor {
         &self.table.read(cx).delegate().doc
     }
 
+    #[must_use]
     pub fn format(&self) -> CsvFormat {
         self.format
     }
 
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.dirty
     }
 
+    #[must_use]
     pub fn table(&self) -> &Entity<TableState<CsvTableDelegate>> {
         &self.table
     }
@@ -453,7 +459,7 @@ impl CsvEditor {
         });
         self.format.has_header = has_header;
         self.source = source;
-        self.table.update(cx, |table, cx| table.clear_selection(cx));
+        self.table.update(cx, TableState::clear_selection);
     }
 
     fn sync_delimiter_select(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -462,7 +468,7 @@ impl CsvEditor {
             .position(|(d, _)| *d == self.format.delimiter)
             .unwrap_or(0);
         self.delimiter_select.update(cx, |select, cx| {
-            select.set_selected_index(Some(IndexPath::new(ix)), window, cx)
+            select.set_selected_index(Some(IndexPath::new(ix)), window, cx);
         });
     }
 
@@ -786,7 +792,7 @@ impl CsvEditor {
             d.clear_row_selection();
         });
         let remaining = self.doc(cx).rows.len();
-        self.table.update(cx, |table, cx| table.clear_selection(cx));
+        self.table.update(cx, TableState::clear_selection);
         if remaining > 0 {
             self.select_rows(first.min(remaining - 1)..first.min(remaining - 1) + 1, cx);
         }
@@ -835,7 +841,7 @@ impl CsvEditor {
                 d.widths.remove(col_ix);
             }
         });
-        self.table.update(cx, |table, cx| table.clear_selection(cx));
+        self.table.update(cx, TableState::clear_selection);
     }
 
     // MARK: Render
@@ -853,7 +859,7 @@ impl CsvEditor {
                 .tooltip(label)
                 .on_click(move |_, window, cx| {
                     window.focus(&table_focus, cx);
-                    window.dispatch_action(action.boxed_clone(), cx)
+                    window.dispatch_action(action.boxed_clone(), cx);
                 })
         };
         let separator = || div().w_px().h_5().bg(cx.theme().border);
@@ -924,19 +930,17 @@ impl CsvEditor {
                             .label("Header row")
                             .checked(self.format.has_header)
                             .on_click(cx.listener(|this, checked: &bool, window, cx| {
-                                this.set_has_header(*checked, window, cx)
+                                this.set_has_header(*checked, window, cx);
                             })),
                     ),
             )
     }
 
     fn title(&self) -> String {
-        let name = self
-            .path
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Untitled".to_string());
+        let name = self.path.as_ref().and_then(|p| p.file_name()).map_or_else(
+            || "Untitled".to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
         format!("{}{} — csvdev", name, if self.dirty { " •" } else { "" })
     }
 }

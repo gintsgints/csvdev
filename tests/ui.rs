@@ -98,7 +98,7 @@ fn select(
 }
 
 fn row(cells: &[&str]) -> Vec<String> {
-    cells.iter().map(|s| s.to_string()).collect()
+    cells.iter().map(std::string::ToString::to_string).collect()
 }
 
 #[gpui_kit::test]
@@ -118,7 +118,7 @@ fn double_click_edits_a_cell_and_enter_moves_down(cx: &mut TestAppContext) {
     let (handle, editor) = open(cx, "edit", PEOPLE);
 
     in_window(cx, handle, |window, cx| {
-        window.double_click("table-cell-0:1", cx)
+        window.double_click("table-cell-0:1", cx);
     });
     in_window(cx, handle, |window, cx| {
         window.input("Zed", cx);
@@ -135,7 +135,7 @@ fn escape_cancels_a_cell_edit(cx: &mut TestAppContext) {
     let (handle, editor) = open(cx, "cancel", PEOPLE);
 
     in_window(cx, handle, |window, cx| {
-        window.double_click("table-cell-0:1", cx)
+        window.double_click("table-cell-0:1", cx);
     });
     in_window(cx, handle, |window, cx| {
         window.input("Zed", cx);
@@ -165,7 +165,7 @@ fn double_clicking_a_header_renames_the_column(cx: &mut TestAppContext) {
     let (handle, editor) = open(cx, "rename", PEOPLE);
 
     in_window(cx, handle, |window, cx| {
-        window.double_click(("col-header", 2usize), cx)
+        window.double_click(("col-header", 2usize), cx);
     });
     // The editor opens after the table's own column click has taken focus.
     cx.run_until_parked();
@@ -344,7 +344,7 @@ fn renaming_needs_a_header_row(cx: &mut TestAppContext) {
 
     in_window(cx, handle, |window, cx| window.click("has-header", cx));
     in_window(cx, handle, |window, cx| {
-        window.double_click(("col-header", 0usize), cx)
+        window.double_click(("col-header", 0usize), cx);
     });
     cx.run_until_parked();
 
@@ -356,7 +356,7 @@ fn editing_a_multi_line_cell_keeps_its_line_breaks(cx: &mut TestAppContext) {
     let (handle, editor) = open(cx, "multiline-keep", PEOPLE);
 
     in_window(cx, handle, |window, cx| {
-        window.double_click("table-cell-2:3", cx)
+        window.double_click("table-cell-2:3", cx);
     });
     in_window(cx, handle, |window, cx| window.press("enter", cx));
 
@@ -369,7 +369,7 @@ fn shift_enter_adds_a_line_break_to_a_cell(cx: &mut TestAppContext) {
     let (handle, editor) = open(cx, "multiline-add", PEOPLE);
 
     in_window(cx, handle, |window, cx| {
-        window.double_click("table-cell-1:3", cx)
+        window.double_click("table-cell-1:3", cx);
     });
     in_window(cx, handle, |window, cx| {
         window.input("first", cx);

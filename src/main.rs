@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use csvdev::app::{self, CsvEditor};
-use gpui_kit::*;
+use gpui_kit::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 
 fn main() {
     let path = std::env::args_os().nth(1).map(PathBuf::from);

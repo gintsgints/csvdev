@@ -40,6 +40,7 @@ pub struct CsvDoc {
 
 /// Picks the delimiter from [`DELIMITERS`] that splits the first few lines
 /// most consistently, falling back to a comma.
+#[must_use]
 pub fn sniff_delimiter(text: &str) -> u8 {
     let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).take(10).collect();
     if lines.is_empty() {
@@ -67,11 +68,15 @@ pub fn sniff_delimiter(text: &str) -> u8 {
         })
         .max_by_key(|&(score, _)| score)
         .filter(|&(score, _)| score > 0)
-        .map(|(_, d)| d)
-        .unwrap_or(b',')
+        .map_or(b',', |(_, d)| d)
 }
 
 /// Parses `text` into plain records, padding ragged rows to the widest one.
+///
+/// # Errors
+///
+/// Fails when the text is not valid delimited data, e.g. a quoted field
+/// that never closes.
 pub fn parse_records(text: &str, delimiter: u8) -> Result<Vec<Vec<String>>> {
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(delimiter)
@@ -90,6 +95,10 @@ pub fn parse_records(text: &str, delimiter: u8) -> Result<Vec<Vec<String>>> {
 }
 
 /// Writes `records` as delimited text with the given line terminator.
+///
+/// # Errors
+///
+/// Fails when the CSV writer cannot write a record.
 pub fn write_records<'a>(
     records: impl IntoIterator<Item = &'a Vec<String>>,
     delimiter: u8,
@@ -110,6 +119,7 @@ pub fn write_records<'a>(
     Ok(String::from_utf8(writer.into_inner()?)?)
 }
 
+#[must_use]
 pub fn default_column_name(col_ix: usize) -> String {
     format!("Column {}", col_ix + 1)
 }
@@ -124,10 +134,16 @@ impl CsvDoc {
         }
     }
 
+    /// Parses `text`, taking the first record as the header row when the
+    /// format has one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the text is not valid delimited data.
     pub fn parse(text: &str, format: CsvFormat) -> Result<Self> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut rows = parse_records(text, format.delimiter)?;
-        let width = rows.first().map(Vec::len).unwrap_or(0);
+        let width = rows.first().map_or(0, Vec::len);
         let headers = if format.has_header && !rows.is_empty() {
             rows.remove(0)
         } else {
@@ -140,6 +156,11 @@ impl CsvDoc {
         })
     }
 
+    /// Writes the document as text in `format`.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the CSV writer cannot write a record.
     pub fn serialize(&self, format: CsvFormat) -> Result<String> {
         let header = format.has_header.then_some(&self.headers);
         write_records(
@@ -149,6 +170,7 @@ impl CsvDoc {
         )
     }
 
+    #[must_use]
     pub fn columns(&self) -> usize {
         self.headers.len()
     }
@@ -223,8 +245,7 @@ impl CsvDoc {
         self.rows
             .get(row_ix)
             .and_then(|row| row.get(col_ix))
-            .map(String::as_str)
-            .unwrap_or("")
+            .map_or("", String::as_str)
     }
 
     pub fn set_cell(&mut self, row_ix: usize, col_ix: usize, value: String) {
@@ -251,10 +272,12 @@ impl CsvDoc {
     }
 
     fn unique_column_name(&self) -> String {
-        (self.columns()..)
+        // At most `columns` names can be taken, so one of the next
+        // `columns + 1` candidates is always free.
+        (self.columns()..=self.columns() * 2)
             .map(default_column_name)
             .find(|name| !self.headers.contains(name))
-            .expect("unbounded range")
+            .expect("one of columns + 1 names is free")
     }
 }
 
@@ -263,7 +286,7 @@ mod tests {
     use super::*;
 
     fn row(cells: &[&str]) -> Vec<String> {
-        cells.iter().map(|s| s.to_string()).collect()
+        cells.iter().map(ToString::to_string).collect()
     }
 
     #[test]
