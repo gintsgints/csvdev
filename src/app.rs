@@ -7,7 +7,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     checkbox::Checkbox,
     h_flex,
-    input::{self, InputEvent, InputState},
+    input::{self, InputEvent, TextareaState},
     select::{Select, SelectEvent, SelectState},
     table::{DataTable, TableEvent, TableSelection, TableState},
     v_flex,
@@ -81,7 +81,7 @@ pub fn init(cx: &mut App) {
 
 pub struct CsvEditor {
     table: Entity<TableState<CsvTableDelegate>>,
-    cell_input: Entity<InputState>,
+    cell_input: Entity<TextareaState>,
     delimiter_select: Entity<SelectState<Vec<SharedString>>>,
     format: CsvFormat,
     path: Option<PathBuf>,
@@ -100,7 +100,8 @@ pub struct CsvEditor {
 
 impl CsvEditor {
     pub fn new(path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let cell_input = cx.new(|cx| InputState::new(window, cx));
+        // Enter saves the cell; Shift+Enter starts a new line within it.
+        let cell_input = cx.new(|cx| TextareaState::new(window, cx).submit_on_enter(true));
         let delegate = CsvTableDelegate::new(CsvDoc::blank(), cell_input.clone(), cx.weak_entity());
         let table = cx.new(|cx| {
             TableState::new(delegate, window, cx)
@@ -197,7 +198,7 @@ impl CsvEditor {
 
     fn on_input_event(
         &mut self,
-        _: &Entity<InputState>,
+        _: &Entity<TextareaState>,
         event: &InputEvent,
         window: &mut Window,
         cx: &mut Context<Self>,

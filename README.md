@@ -37,7 +37,10 @@ cargo build --release                  # optimized build in target/release/csvde
 ### Editing
 
 - Double-click a cell, or select it and press Enter or F2, to edit it. Enter
-  saves and moves to the cell below; Esc cancels.
+  saves and moves to the cell below; Shift+Enter starts a new line inside the
+  cell; Esc cancels.
+- A cell with line breaks shows them as `⏎` in the table; the line breaks are
+  kept when the cell is edited and saved.
 - Double-click a column header to rename the column (only while the header
   row is on).
 - Backspace or Delete clears the selected cell, or every cell of the selected
@@ -78,6 +81,7 @@ On macOS use Cmd; on Windows and Linux use Ctrl.
 | Cmd+Z / Cmd+Shift+Z | Undo / Redo |
 | Cmd+C / Cmd+V | Copy / Paste |
 | Enter, F2 | Edit the selected cell |
+| Shift+Enter | New line inside the cell being edited |
 | Backspace, Delete | Clear the selected cells |
 | Cmd+Enter | Insert a row below |
 | Cmd+Shift+Enter | Insert a row above |
@@ -124,7 +128,8 @@ through GPUI's test input, not the operating system's.
 ## Known limitations
 
 - The right-click menu appears only on the row strip, not on cells.
-- A cell containing a line break shows only its first line in the table.
+- The cell editor is one row tall, so editing a multi-line cell shows one of
+  its lines at a time.
 - Once cells have been edited, changing the delimiter re-splits the edited
   data rather than the original file text.
 - Only UTF-8 files are supported; other encodings are read with replacement

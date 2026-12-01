@@ -350,3 +350,40 @@ fn renaming_needs_a_header_row(cx: &mut TestAppContext) {
 
     assert_eq!(cx.update(|cx| editor.read(cx).editing(cx)), None);
 }
+
+#[gpui_kit::test]
+fn editing_a_multi_line_cell_keeps_its_line_breaks(cx: &mut TestAppContext) {
+    let (handle, editor) = open(cx, "multiline-keep", PEOPLE);
+
+    in_window(cx, handle, |window, cx| {
+        window.double_click("table-cell-2:3", cx)
+    });
+    in_window(cx, handle, |window, cx| window.press("enter", cx));
+
+    assert_eq!(doc(cx, &editor).cell(2, 3), "multi\nline");
+    assert_eq!(cx.update(|cx| editor.read(cx).editing(cx)), None);
+}
+
+#[gpui_kit::test]
+fn shift_enter_adds_a_line_break_to_a_cell(cx: &mut TestAppContext) {
+    let (handle, editor) = open(cx, "multiline-add", PEOPLE);
+
+    in_window(cx, handle, |window, cx| {
+        window.double_click("table-cell-1:3", cx)
+    });
+    in_window(cx, handle, |window, cx| {
+        window.input("first", cx);
+        window.press("shift-enter", cx);
+        window.input("second", cx);
+        window.press("enter", cx);
+    });
+
+    assert_eq!(doc(cx, &editor).cell(1, 3), "first\nsecond");
+    let saved = doc(cx, &editor)
+        .serialize(format(cx, &editor))
+        .expect("serialize");
+    assert!(
+        saved.contains("2;Janis;Liepaja;\"first\nsecond\"\n"),
+        "{saved}"
+    );
+}

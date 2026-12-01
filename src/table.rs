@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use gpui_kit::component::{
     ActiveTheme as _, Sizable as _,
-    input::{Input, InputState},
+    input::{Textarea, TextareaState},
     menu::PopupMenu,
     table::{Column, TableDelegate, TableState},
 };
@@ -35,12 +35,17 @@ pub struct CsvTableDelegate {
     pub editing: Option<EditTarget>,
     /// Column widths as the user last resized them, by column index.
     pub widths: Vec<Pixels>,
-    pub cell_input: Entity<InputState>,
+    /// Multi-line, so a cell's line breaks survive editing.
+    pub cell_input: Entity<TextareaState>,
     editor: WeakEntity<CsvEditor>,
 }
 
 impl CsvTableDelegate {
-    pub fn new(doc: CsvDoc, cell_input: Entity<InputState>, editor: WeakEntity<CsvEditor>) -> Self {
+    pub fn new(
+        doc: CsvDoc,
+        cell_input: Entity<TextareaState>,
+        editor: WeakEntity<CsvEditor>,
+    ) -> Self {
         Self {
             doc,
             selected_rows: BTreeSet::new(),
@@ -80,7 +85,7 @@ impl CsvTableDelegate {
         div()
             .size_full()
             .child(
-                Input::new(&self.cell_input)
+                Textarea::new(&self.cell_input)
                     .xsmall()
                     .appearance(false)
                     .h_full(),
@@ -165,9 +170,7 @@ impl TableDelegate for CsvTableDelegate {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
-            .child(SharedString::from(
-                self.doc.cell(row_ix, col_ix).to_string(),
-            ))
+            .child(display_text(self.doc.cell(row_ix, col_ix)))
             .into_any_element()
     }
 
@@ -196,5 +199,15 @@ impl TableDelegate for CsvTableDelegate {
             .menu("Insert Column Left", Box::new(InsertColumnLeft))
             .menu("Insert Column Right", Box::new(InsertColumnRight))
             .menu("Delete Column", Box::new(DeleteColumn))
+    }
+}
+
+/// A cell's text on one line, its line breaks shown as `⏎` so a multi-line
+/// value does not look like it ends at its first line.
+fn display_text(value: &str) -> SharedString {
+    if value.contains('\n') {
+        value.replace("\r\n", "\n").replace('\n', " ⏎ ").into()
+    } else {
+        value.to_string().into()
     }
 }
