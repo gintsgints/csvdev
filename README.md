@@ -24,7 +24,7 @@ cargo build --release                  # optimized build in target/release/csvde
 ### File format
 
 - **Delimiter:** comma, semicolon, tab or pipe. The delimiter is detected
-  when a file is opened and can be changed in the toolbar. Changing it re-splits
+  when a file is opened and can be changed in the status bar. Changing it re-splits
   the file's original text, so a file opened with the wrong delimiter can be
   fixed without damaging quoted fields.
 - **Header row:** whether the first line holds the column names. Turning it

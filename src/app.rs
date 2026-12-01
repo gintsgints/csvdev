@@ -870,22 +870,6 @@ impl CsvEditor {
             .child(button("save", "Save", Box::new(SaveFile)).primary())
             .child(button("save-as", "Save As", Box::new(SaveFileAs)))
             .child(separator())
-            .child(
-                h_flex().gap_1().text_sm().child("Delimiter").child(
-                    div()
-                        .w_40()
-                        .child(Select::new(&self.delimiter_select).id("delimiter").small()),
-                ),
-            )
-            .child(
-                Checkbox::new("has-header")
-                    .label("Header row")
-                    .checked(self.format.has_header)
-                    .on_click(cx.listener(|this, checked: &bool, window, cx| {
-                        this.set_has_header(*checked, window, cx)
-                    })),
-            )
-            .child(separator())
             .child(button("undo", "Undo", Box::new(Undo)).icon(IconName::Undo))
             .child(button("redo", "Redo", Box::new(Redo)).icon(IconName::Redo))
             .child(separator())
@@ -905,32 +889,45 @@ impl CsvEditor {
 
     fn render_status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let doc = self.doc(cx);
-        let delimiter = DELIMITERS
-            .iter()
-            .find(|(d, _)| *d == self.format.delimiter)
-            .map(|(_, l)| *l)
-            .unwrap_or("?");
+        let counts = format!("{} rows × {} columns", doc.rows.len(), doc.columns());
+        let separator = || div().w_px().h_4().bg(cx.theme().border);
         h_flex()
             .justify_between()
             .gap_4()
             .px_2()
-            .py_1()
+            .py_0p5()
             .text_xs()
             .text_color(cx.theme().muted_foreground)
             .border_t_1()
             .border_color(cx.theme().border)
-            .child(self.status.clone())
-            .child(format!(
-                "{} rows × {} columns · {} · {}",
-                doc.rows.len(),
-                doc.columns(),
-                delimiter,
-                if self.format.has_header {
-                    "header"
-                } else {
-                    "no header"
-                },
-            ))
+            .child(div().min_w_0().truncate().child(self.status.clone()))
+            .child(
+                h_flex()
+                    .flex_none()
+                    .gap_3()
+                    .child(counts)
+                    .child(separator())
+                    .child(
+                        h_flex().gap_1().child("Delimiter").child(
+                            div().w_32().child(
+                                Select::new(&self.delimiter_select)
+                                    .id("delimiter")
+                                    .xsmall()
+                                    .menu_width(px(160.)),
+                            ),
+                        ),
+                    )
+                    .child(separator())
+                    .child(
+                        Checkbox::new("has-header")
+                            .xsmall()
+                            .label("Header row")
+                            .checked(self.format.has_header)
+                            .on_click(cx.listener(|this, checked: &bool, window, cx| {
+                                this.set_has_header(*checked, window, cx)
+                            })),
+                    ),
+            )
     }
 
     fn title(&self) -> String {

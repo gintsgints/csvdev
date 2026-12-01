@@ -217,7 +217,7 @@ mod tour {
         }
 
         /// Picks the delimiter `steps` entries below (positive) or above the
-        /// current one in the toolbar dropdown.
+        /// current one in the status bar dropdown.
         fn pick_delimiter(&mut self, label: &str, steps: isize) {
             self.step("open delimiter menu", |window, cx| {
                 window.within("delimiter").click("input", cx)
